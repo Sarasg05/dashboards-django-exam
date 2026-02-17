@@ -1,3 +1,4 @@
+from datetime import timedelta
 from datetime import datetime
 from django.db.models import Q
 from django.http import JsonResponse
@@ -23,9 +24,20 @@ def dashboard_by_id(request, id):
 
     search = request.GET.get('search', None)
 
+    days = request.GET.get('days',None)
+
     dashboard = Dashboard.objects.get(id=id)
 
     db_query = Question.objects.filter(dashboard=dashboard)
+
+    if days is not None:
+        try:
+            days = int(days)
+            date_limit = now() - timedelta(days=days)
+            db_query = db_query.filter(created_datetime__gte=date_limit)
+        except ValueError:
+            return JsonResponse({'error': 'days must be an integer'}, status=400)
+
     if search is not None:
         db_query = db_query.filter(Q(title__icontains=search) | Q(description__icontains=search))
     db_query = db_query.order_by('-created_datetime')
