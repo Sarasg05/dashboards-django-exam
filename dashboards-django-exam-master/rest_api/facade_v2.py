@@ -23,12 +23,26 @@ def dashboard_by_id(request, id):
 
     search = request.GET.get('search', None)
 
+    order = request.GET.get('order', None)
+
     dashboard = Dashboard.objects.get(id=id)
 
     db_query = Question.objects.filter(dashboard=dashboard)
     if search is not None:
         db_query = db_query.filter(Q(title__icontains=search) | Q(description__icontains=search))
-    db_query = db_query.order_by('-created_datetime')
+
+
+    if order is None:
+        db_query = db_query.order_by('-created_datetime')
+
+    elif order == 'asc':
+        db_query = db_query.order_by('created_datetime')
+
+    elif order == 'desc':
+        db_query = db_query.order_by('-created_datetime')
+
+    else:
+        return JsonResponse({'error': 'Invalid order parameter'}, status=400)
 
     questions_response = []
     for question in db_query:
