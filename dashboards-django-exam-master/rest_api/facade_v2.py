@@ -62,21 +62,28 @@ def post_new_question(request, dashboard_id):
     if request.method != 'POST':
         return JsonResponse({'error':'Unsupported HTTP method'}, status=405)
 
-    dashboard = Dashboard.objects.get(id=dashboard_id)
+    try:
+        dashboard = Dashboard.objects.get(id=dashboard_id)
+    except Dashboard.DoesNotExist:
+        return JsonResponse({'error': 'Dashboard not found'}, status=404)
 
     body = json.loads(request.body)
     new_question = Question()
     new_question.dashboard = dashboard
     new_title = body.get('title', None)
-    if new_title == None:
+    if new_title is None:
         return JsonResponse({'error': 'Missing title in request body'}, status=400)
+    if new_title == "":
+        return JsonResponse({'error':'El título es un string vacío'}, status=400)
     new_description = body.get('description', None)
-    if new_description == None:
+    if new_description is None:
         return JsonResponse({'error': 'Missing description in request body'}, status=400)
+    if len(new_description) < 10:
+        return JsonResponse({'error':'La descripción tiene menos de 10 caracteres'}, status=400)
     new_question.title = new_title
     new_question.description = new_description
     logged_user = __get_logged_user(request)
-    if logged_user == None:
+    if logged_user is None:
         return JsonResponse({'error': 'Missing session-token header for authenticating the user'}, status=401)
     new_question.author = logged_user
     new_question.save()
