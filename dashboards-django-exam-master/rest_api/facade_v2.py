@@ -91,7 +91,19 @@ def post_new_answer(request, question_id):
     if request.method != 'POST':
         return JsonResponse({'error':'Unsupported HTTP method'}, status=405)
 
-    question = Question.objects.get(id=question_id)
+    try:
+        question = Question.objects.get(id=question_id)
+    except Question.DoesNotExist:
+        return JsonResponse({'error': 'Question not found'}, status=404)
+
+    logged_user = __get_logged_user(request)
+    if logged_user == None:
+        return JsonResponse({'error': 'Missing session-token header for authenticating the user'}, status=401)
+
+    # Solo el autor de la pregunta puede responder
+    if question.author != logged_user:
+        return JsonResponse({'error': 'Only the author of the question can answer'}, status=403)
+
 
     body = json.loads(request.body)
     new_answer = Answer()
@@ -99,10 +111,10 @@ def post_new_answer(request, question_id):
     new_description = body.get('description', None)
     if new_description == None:
         return JsonResponse({'error': 'Missing description in request body'}, status=400)
+    if new_description == "":
+        return JsonResponse({'error': 'Missing description in request body'}, status=400)
     new_answer.description = new_description
-    logged_user = __get_logged_user(request)
-    if logged_user == None:
-        return JsonResponse({'error': 'Missing session-token header for authenticating the user'}, status=401)
+
     new_answer.author = logged_user
     new_answer.save()
 
